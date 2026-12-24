@@ -577,7 +577,7 @@ export async function run(
   let textLogs: string[] = [];
   if (existingDebugDir) {
     try {
-      const collected = collectDebugArtifacts(existingDebugDir);
+      const collected = collectDebugArtifacts(existingDebugDir, undefined, startedAt);
       screenshots = collected.images;
       textLogs = collected.textFiles.map((f) => f.path);
     } catch (err) {
@@ -605,7 +605,9 @@ export async function run(
       const triageRes = await triageFn(
         {
           flowPath,
-          ...(existingDebugDir !== undefined ? { debugDir: existingDebugDir } : {}),
+          ...(existingDebugDir !== undefined
+            ? { debugDir: existingDebugDir, debugSinceMs: startedAt }
+            : {}),
           ...(existingJunitPath !== undefined ? { junitPath: existingJunitPath } : {}),
           ...(dedupedSecrets.length > 0 ? { secretsToRedact: dedupedSecrets } : {}),
         },

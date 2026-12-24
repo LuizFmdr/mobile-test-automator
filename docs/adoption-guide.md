@@ -355,7 +355,7 @@ Para interceptar HTTPS, gere uma CA **própria**. Não confie na CA padrão do H
    mkdir -p e2e/certs && echo "e2e/certs/" >> .gitignore
    openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
      -subj "/CN=mobile-test-automator local CA" \
-     -addext "basicConstraints=critical,CA:TRUE" \
+     -config <(printf '[req]\ndistinguished_name=dn\nx509_extensions=ca\n[dn]\n[ca]\nbasicConstraints=critical,CA:TRUE\nsubjectKeyIdentifier=hash\n') \
      -keyout e2e/certs/hoverfly-ca.key -out e2e/certs/hoverfly-ca.pem
    ```
 
@@ -618,7 +618,7 @@ Use a Action (`uses: <org>/mobile-test-automator@v1`) quando o seu workflow gere
         run: |
           mkdir -p e2e/certs
           openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=mobile-test-automator CI CA" \
-            -addext "basicConstraints=critical,CA:TRUE" \
+            -config <(printf '[req]\ndistinguished_name=dn\nx509_extensions=ca\n[dn]\n[ca]\nbasicConstraints=critical,CA:TRUE\nsubjectKeyIdentifier=hash\n') \
             -keyout e2e/certs/hoverfly-ca.key -out e2e/certs/hoverfly-ca.pem
 
       - name: Boot iOS Simulator, install app and trust Hoverfly CA
@@ -677,6 +677,7 @@ Use a Action (`uses: <org>/mobile-test-automator@v1`) quando o seu workflow gere
         uses: actions/upload-artifact@v4
         with:
           name: e2e-reports-ios
+          include-hidden-files: true # o Maestro grava em .maestro/
           path: |
             ${{ steps.e2e.outputs.report-path }}
             ${{ steps.e2e.outputs.report-json-path }}

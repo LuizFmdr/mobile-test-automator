@@ -30,9 +30,10 @@ if [ "${SKIP_HOVERFLY:-false}" != "true" ]; then
   echo "$TOOLS/hoverfly" >> "$GITHUB_PATH"
 
   # A CA that exists only for this job: Hoverfly's built-in one has a publicly known private key.
+  # Its own config, because OpenSSL defaults differ: some add basicConstraints twice, which Hoverfly refuses.
   if [ "${TRUST_HOVERFLY_CA:-false}" = "true" ]; then
     openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=mobile-test-automator CI CA" \
-      -addext "basicConstraints=critical,CA:TRUE" \
+      -config <(printf '[req]\ndistinguished_name=dn\nx509_extensions=ca\n[dn]\n[ca]\nbasicConstraints=critical,CA:TRUE\nsubjectKeyIdentifier=hash\n') \
       -keyout "$RUNNER_TEMP/hoverfly-ca.key" -out "$RUNNER_TEMP/hoverfly-ca.pem"
   fi
 fi

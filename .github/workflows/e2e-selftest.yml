@@ -40,3 +40,4 @@ jobs:
       android-apk-artifact: probe-apk
       android-apk-path: probe.apk
       trust-hoverfly-ca: true
+      ios-runner: macos-15-intel

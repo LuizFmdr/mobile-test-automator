@@ -557,8 +557,9 @@ jobs:
 | `android-api-level` | `string` | Não | `"34"` | API level do emulador Android |
 | `ios-app-artifact` | `string` | Não | `""` | Nome opcional do GitHub Actions artifact contendo o bundle `.app` do iOS Simulator (baixado antes do passo do simulador) |
 | `ios-app-path` | `string` | Não | `""` | Caminho do bundle `.app` para `xcrun simctl install` |
+| `ios-runner` | `string` | Não | `"macos-15"` | Label do runner do job iOS. Use `macos-15-intel` se o GitHub não alocar runners arm64 |
 | `ios-simulator-device` | `string` | Não | `"iPhone 16"` | Nome do dispositivo Simulator a inicializar |
-| `xcode-version` | `string` | Não | `"16.4"` | Versão do Xcode no runner `macos-15` |
+| `xcode-version` | `string` | Não | `"16.4"` | Versão do Xcode no runner iOS |
 | `trust-hoverfly-ca` | `boolean` | Não | `false` | Gera uma CA para o job, confia nela no device e a usa para interceptar HTTPS |
 | `run-android` | `boolean` | Não | `true` | Habilita/desabilita o job Android |
 | `run-ios` | `boolean` | Não | `true` | Habilita/desabilita o job iOS |

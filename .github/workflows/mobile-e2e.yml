@@ -199,6 +199,7 @@ jobs:
             reports/android-e2e-report.json
             reports/android-debug
           if-no-files-found: warn
+          include-hidden-files: true # Maestro writes to .maestro/
 
   ios:
     if: ${{ inputs.run-ios }}
@@ -327,6 +328,7 @@ jobs:
             reports/ios-e2e-report.json
             reports/ios-debug
           if-no-files-found: warn
+          include-hidden-files: true # Maestro writes to .maestro/
 
   report:
     needs: [android, ios]

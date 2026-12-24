@@ -278,6 +278,8 @@ jobs:
 
       - name: Run iOS E2E in Simulator
         env:
+          # Maestro waits 2 minutes by default; its driver took 2m41s on an Intel runner.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "600000"
           FLOW_PATH: ${{ inputs.flow-path }}
           CONFIG_PATH: ${{ inputs.config-path }}
           SIMULATION_PATH: ${{ inputs.simulation-path }}

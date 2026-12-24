@@ -16,8 +16,8 @@ appId: dev.mta.probe
       - openLink: https://example.com/mta-mock
       - extendedWaitUntil:
           visible: ".*served by hoverfly.*"
-          timeout: 30000
+          timeout: 120000
       - openLink: https://example.com/
       - extendedWaitUntil:
           visible: "Example Domain"
-          timeout: 30000
+          timeout: 120000

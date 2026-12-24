@@ -9,6 +9,7 @@ import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { z } from "zod";
 import { redactSecrets } from "../preflight.js";
 import {
+  compactJson,
   getErrorMessage,
   loadImageAsContentPart,
   readBoundedUtf8,
@@ -127,15 +128,6 @@ function isScreenshotPath(filePath: string): boolean {
 
 function isHierarchyPath(filePath: string): boolean {
   return /hierarchy/i.test(join(basename(dirname(filePath)), basename(filePath)));
-}
-
-/** Maestro pretty-prints its JSON; removing the whitespace halves a UI hierarchy. */
-function compactJson(text: string): string {
-  try {
-    return JSON.stringify(JSON.parse(text));
-  } catch {
-    return text;
-  }
 }
 
 /**

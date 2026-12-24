@@ -217,6 +217,15 @@ async function postJson<T extends Record<string, unknown>>(options: {
   return parsed as T;
 }
 
+/** Maestro pretty-prints its JSON; removing the whitespace halves a UI hierarchy. */
+export function compactJson(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text));
+  } catch {
+    return text;
+  }
+}
+
 /**
  * Reads up to `maxBytes` UTF-8 bytes from a regular file using bounded file descriptor reads
  * so oversized files never exhaust memory.

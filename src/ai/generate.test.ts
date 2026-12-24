@@ -463,7 +463,7 @@ test("generateMaestroFlow sends every element of a pretty-printed Maestro hierar
 
     const requests: LlmCompletionRequest[] = [];
     await generateMaestroFlow(
-      { story: "Open the last row.", hierarchyPath },
+      { appId: "com.app", story: "Open the last row.", hierarchyPath },
       createFakeProvider(["```yaml\nappId: com.app\n---\n- launchApp\n```"], requests),
     );
     const prompt = JSON.stringify(requests[0].messages);

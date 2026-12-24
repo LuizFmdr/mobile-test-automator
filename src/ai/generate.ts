@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import {
   getErrorMessage,
   loadImageAsContentPart,
-  readBoundedUtf8Prefix,
+  readBoundedUtf8,
   type AiProviderName,
   type LlmContentPart,
   type LlmMessage,
@@ -182,7 +182,7 @@ function resolveStoryText(story: string): string {
 }
 
 function readHierarchyWithCap(hierarchyPath: string): string {
-  const { text, fileSize, bytesRead } = readBoundedUtf8Prefix(
+  const { text, fileSize, bytesRead } = readBoundedUtf8(
     hierarchyPath,
     MAX_HIERARCHY_CHARS * 4,
     "accessibility hierarchy",

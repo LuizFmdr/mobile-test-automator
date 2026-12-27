@@ -490,6 +490,7 @@ export async function run(
       const runMaestroFn = deps.runMaestroFn ?? runMaestroFlow;
       maestroResult = await runMaestroFn(flowPath, {
         env: Object.keys(preflightEnv).length > 0 ? preflightEnv : undefined,
+        platform: options.platform,
         device: options.device,
         junitOutput: options.junitOutput,
         debugOutput: options.debugOutput,

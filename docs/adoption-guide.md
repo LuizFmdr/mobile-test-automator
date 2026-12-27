@@ -95,7 +95,7 @@ Para usar um checkout local em vez de uma tag publicada:
    npm install --save-dev /caminho/para/mobile-test-automator/mobile-test-automator-0.1.0.tgz
    ```
 
-> **Distribuição:** o pacote **não** está no npm. Não use `mobile-test-automator@latest`: o nome não nos pertence no registry.
+> **Distribuição:** o pacote está no npm em versão beta: `npx --yes mobile-test-automator@0.2.0-beta.0 doctor --platform android`. Fixe a versão, porque `latest` aponta para a beta até sair a `0.2.0`.
 > - O workflow reutilizável instala a CLI do mesmo commit referenciado em `uses:`, sem passar pelo npm.
 > - A Action fina ([`action.yml`](../action.yml)) exige `dist/action-entry.cjs`, que só existe em tags de release que o incluam. As tags `v1`/`v0.1.0` atuais ainda **não** o incluem.
 

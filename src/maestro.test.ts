@@ -4,7 +4,12 @@ import { existsSync, mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { buildMaestroArgs, runMaestroFlow } from "./maestro.js";
+import { buildMaestroArgs, isOutdatedMaestroVersion, runMaestroFlow } from "./maestro.js";
+
+test("isOutdatedMaestroVersion compares against the first release that picks the device by --platform", () => {
+  for (const v of ["1.39.13", "2.0.3"]) assert.equal(isOutdatedMaestroVersion(v), true, v);
+  for (const v of ["2.0.4", "2.13.0", "3.0.0", "unknown"]) assert.equal(isOutdatedMaestroVersion(v), false, v);
+});
 
 function withFakeBinary(
   script: string,

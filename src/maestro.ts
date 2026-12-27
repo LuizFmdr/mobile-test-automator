@@ -4,6 +4,22 @@ import type { Platform } from "./device.js";
 /** GitHub kills a cancelled job after about 10 s, and cleanup and redaction must run before that. */
 const KILL_AFTER_MS = 5_000;
 
+/** First release whose `test` command picks the device by `--platform`. */
+const MIN_MAESTRO_VERSION = [2, 0, 4] as const;
+
+/** True when `text` contains a Maestro version older than that release. */
+export function isOutdatedMaestroVersion(text: string): boolean {
+  const match = /(\d+)\.(\d+)\.(\d+)/.exec(text);
+  if (!match) return false;
+  for (const [i, min] of MIN_MAESTRO_VERSION.entries()) {
+    const actual = Number(match[i + 1]);
+    if (actual !== min) return actual < min;
+  }
+  return false;
+}
+
+export const MAESTRO_UPGRADE_HINT = `Upgrade Maestro to ${MIN_MAESTRO_VERSION.join(".")} or newer: older releases do not pick the device by --platform, so a run can go to a device of the other platform`;
+
 export type MaestroResult = {
   passed: boolean;
   exitCode: number;

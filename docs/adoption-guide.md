@@ -200,7 +200,6 @@ Ou criar/copiar `mobile-test-automator.config.json` na raiz do repositório adot
   },
   "ai": {
     "provider": "anthropic",
-    "model": "claude-sonnet-4-20250514",
     "apiKeyEnv": "ANTHROPIC_API_KEY"
   }
 }
@@ -249,7 +248,7 @@ Use quando não existir endpoint direto de autenticação ou o login depender de
 | `hoverfly.androidProxy` | `boolean` | Não | Configura proxy global no Android após o pre-flight |
 | `hoverfly.caCertPath` / `hoverfly.caKeyPath` | `string` | Não | CA própria usada pelo Hoverfly para interceptar HTTPS (informe os dois; ou `--hoverfly-cert`/`--hoverfly-key`) |
 | `ai.provider` | `"anthropic"` \| `"openai"` | Não | Provedor LLM padrão para `generate`, `triage` e `--triage-on-failure` |
-| `ai.model` | `string` | Não | Modelo LLM (padrão interno: `claude-sonnet-4-20250514` / `gpt-4o`) |
+| `ai.model` | `string` | Não | Modelo LLM (padrão interno: `claude-sonnet-5-6` / `gpt-6-luna`). Omita para acompanhar o padrão da ferramenta: modelos fixados deixam de funcionar quando o provedor os aposenta |
 | `ai.apiKeyEnv` | `string` | Não | Nome da env var da chave (padrão: `ANTHROPIC_API_KEY` ou `OPENAI_API_KEY`) |
 
 > **A config é código confiável.** Ela decide para onde o pre-flight envia as variáveis `${ENV_VAR}`. Não rode a CLI com secrets sobre a config de um PR de terceiros (por exemplo, em `pull_request_target`). A URL base da IA não é aceita no arquivo: use `--base-url` ou `--ai-base-url`.
@@ -613,7 +612,7 @@ Use a Action (`uses: <org>/mobile-test-automator@v1`) quando o seu workflow gere
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP/hoverfly" >> "$GITHUB_PATH"
 
-      # Caminhos que hoverfly.caCertPath/caKeyPath devem usar na config.
+      # Caminhos usados abaixo em hoverfly-cert/hoverfly-key.
       - name: Generate Hoverfly CA for this job
         run: |
           mkdir -p e2e/certs
@@ -641,10 +640,6 @@ Use a Action (`uses: <org>/mobile-test-automator@v1`) quando o seu workflow gere
             --device "$UDID" \
             --cert e2e/certs/hoverfly-ca.pem
 
-      # Opcional: se o build iOS não configurar proxy próprio para 127.0.0.1:8500,
-      # configure o proxy HTTP/HTTPS do host macOS (e limpe em step if: always())
-      # ou defina skip-hoverfly: "true" quando não precisar de mocks.
-
       - name: Run Mobile E2E via Action
         id: e2e
         uses: <org>/mobile-test-automator@v1
@@ -662,7 +657,11 @@ Use a Action (`uses: <org>/mobile-test-automator@v1`) quando o seu workflow gere
           debug-output: reports/ios-debug
           # include-tags: "" # opcional: tags Maestro separadas por vírgula
           # exclude-tags: "" # opcional: tags Maestro separadas por vírgula
-          android-proxy: "false"
+          # O Simulator usa a rede do host macOS: sem ios-proxy os mocks não são aplicados.
+          ios-proxy: "true"
+          ios-network-service: Ethernet
+          hoverfly-cert: e2e/certs/hoverfly-ca.pem
+          hoverfly-key: e2e/certs/hoverfly-ca.key
           skip-hoverfly: "false"
           skip-preflight: "false"
           report-path: reports/e2e-report.md
@@ -671,7 +670,6 @@ Use a Action (`uses: <org>/mobile-test-automator@v1`) quando o seu workflow gere
           capture-device-logs: "true"
           step-summary: "true"
           ai-provider: anthropic
-          ai-model: claude-sonnet-4-20250514
 
       - name: Upload E2E Reports
         if: always()
@@ -746,6 +744,10 @@ mobile-test-automator run e2e/flows/smoke-flow.yaml \
 | `skip-hoverfly` | Não | `"true"` para não iniciar o Hoverfly |
 | `skip-preflight` | Não | `"true"` para pular o pre-flight login |
 | `android-proxy` | Não | `"true"` ou `"false"` para sobrescrever `hoverfly.androidProxy` |
+| `ios-proxy` | Não | `"true"` ou `"false"` para sobrescrever `hoverfly.iosProxy` (proxy do host macOS, usado pelo iOS Simulator) |
+| `ios-network-service` | Não | Serviço de rede do macOS para `ios-proxy` (sobrescreve `hoverfly.iosNetworkService`) |
+| `hoverfly-cert` | Não | Certificado da CA (PEM) usado pelo Hoverfly para assinar HTTPS interceptado (sobrescreve `hoverfly.caCertPath`) |
+| `hoverfly-key` | Não | Chave privada de `hoverfly-cert` (sobrescreve `hoverfly.caKeyPath`) |
 | `report-path` | Não | Caminho para relatório Markdown (gerado em pass, fail e error) |
 | `report-json-path` | Não | Caminho para relatório JSON consumível por IA (gerado em pass, fail e error) |
 | `triage-on-failure` | Não | `"true"` para executar triagem pós-falha por IA |
@@ -804,7 +806,7 @@ Ao executar com `--report`, `--report-json`, `--junit`, `--debug-output`, `--cap
 | `e2e-report.md` e `$GITHUB_STEP_SUMMARY` | Resumo legível para humanos direto na aba Summary do GitHub Actions: status geral, duração, status do preflight/Hoverfly, tabela de casos JUnit, caminhos de logs/screenshots e bloco de triagem por IA (quando habilitado). |
 | `e2e-report.json` (`schemaVersion: "1.0"`) | Contrato JSON estruturado e validado via Zod (`executionReportSchema`), sempre gerado mesmo em erro ou falha. |
 | JUnit XML (`--junit`) | Padrão `junit` emitido pelo Maestro e consolidado no GitHub Checks via `dorny/test-reporter@v1`. |
-| `device.log` (`--capture-device-logs`) | Captura em caso de falha do Maestro (até 400 linhas / 128 KiB finais): `adb logcat -d -t 400` no Android ou `xcrun simctl spawn <device> log show --last 2m --style compact` no iOS, gravado dentro de `--debug-output` (ou ao lado do relatório). |
+| `device.log` (`--capture-device-logs`) | Captura em caso de falha do Maestro (até 400 linhas / 128 KiB finais): `adb logcat -d -t 400` no Android ou `xcrun simctl spawn <device> log show --last 2m --style compact` (só processos de apps instalados, sem os do sistema) no iOS, gravado dentro de `--debug-output` (ou ao lado do relatório). |
 | Pasta `--debug-output` | Screenshots de falha, dumps de hierarquia e logs internos do Maestro. |
 
 ### Como um desenvolvedor ou agente de IA consome `e2e-report.json`

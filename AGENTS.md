@@ -26,10 +26,11 @@ Quick-reference index so any AI agent can resume work on `mobile-test-automator`
 | `src/ai/provider.ts` / `src/ai/provider.test.ts` | Zero-dependency multimodal LLM provider interface (`anthropic` + `openai` via Node 20 `fetch`), `normalizeBaseUrl`, bounded UTF-8 prefix reader, and `loadImageAsContentPart`. |
 | `src/ai/generate.ts` / `src/ai/generate.test.ts` | Offline Maestro YAML generator (`generateMaestroFlow`, `extractYamlBlock`, `validateMaestroFlowYaml`) with structural validation + repair loop. |
 | `src/ai/triage.ts` / `src/ai/triage.test.ts` | Async post-failure triage (`triageFailure`, `collectDebugArtifacts`, `formatTriageMarkdown`, `triageReportSchema`) — strictly read-only on test flows, outputs Markdown/JSON reports for human PR review. |
-| `src/action-entry.ts`, `src/action-bundle.test.ts` & `action.yml` | Thin Node 20 GitHub Action wrapper (`@actions/core`) calling `run()`, bundled standalone via `esbuild` to `dist/action-entry.cjs` (verified without `node_modules`). |
+| `src/action-entry.ts`, `src/action-bundle.test.ts` & `action.yml` | Thin Node 24 GitHub Action wrapper (`@actions/core`) calling `run()`, bundled standalone via `esbuild` to `dist/action-entry.cjs` (verified without `node_modules`). |
 | `.github/workflows/mobile-e2e.yml` | Layer 3 reusable `workflow_call` (parallel Android + iOS jobs + consolidated JUnit report). |
 | `.github/workflows/e2e-selftest.yml`, `.github/e2e/*` | Runs the reusable workflow on real runners and proves HTTPS mock + passthrough through Hoverfly (Android: `android-probe/` app built without Gradle; iOS: Safari). |
 | `scripts/install-tools.sh`, `scripts/load-e2e-env.sh` | Pinned + checksummed Maestro/Hoverfly install (bump version and SHA-256 together) and `e2e-env` secret loading for the reusable workflow. |
+| `scripts/release.sh` | Tags a release: builds and tests `origin/main` in a temporary worktree, commits `dist/` on the tag only, moves the major tag, prints the publish command. |
 | `scripts/android-e2e.sh` | Bash body of the Android emulator step (the emulator action runs each `script:` line in a separate `sh`). |
 | `.github/workflows/ci.yml` | Repo CI (`npm ci`, `npm run build`, `npm test`). |
 | `docs/architecture.md` | Layer diagram & distribution model (adopters install CLI/Action, never clone this repo). |

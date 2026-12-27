@@ -493,12 +493,20 @@ async function checkIos(
     .filter((line) => line.includes("(Booted)"))
     .map((line) => line.trim().replace(/\s*\(Booted\)\s*$/, ""));
 
-  if (booted.length >= 1) {
+  if (booted.length > 1) {
+    checks.push({
+      id: "ios-device",
+      name: "iOS simulator",
+      status: "warn",
+      detail: `${booted.length} booted iOS simulators: ${booted.join(", ")}`,
+      hint: "Pass --device <UDID> to run. Without it Maestro takes the first one, and clearState deletes the app's data there",
+    });
+  } else if (booted.length === 1) {
     checks.push({
       id: "ios-device",
       name: "iOS simulator",
       status: "pass",
-      detail: `${booted.length} booted iOS simulator(s): ${booted.join(", ")}`,
+      detail: `1 booted iOS simulator: ${booted[0]}`,
     });
   } else {
     checks.push({

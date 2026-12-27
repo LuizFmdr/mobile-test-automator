@@ -791,7 +791,7 @@ O workflow recebe só o que estiver nele. Evite `secrets: inherit`, que entregar
 
 ### Proteção e redação automática de segredos
 
-O `mobile-test-automator` coleta automaticamente valores das variáveis referenciadas no `preflight`, do token retornado pelo pre-flight (incluindo sua versão `encodeURIComponent`), além de `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` e `ai.apiKeyEnv`, substituindo qualquer ocorrência por `[REDACTED]` antes de gravar ou imprimir:
+O `mobile-test-automator` coleta automaticamente valores das variáveis referenciadas no `preflight`, do token retornado pelo pre-flight (incluindo sua versão `encodeURIComponent`), além de `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `ai.apiKeyEnv` e de tudo que vier no secret `e2e-env` com 4 caracteres ou mais, substituindo qualquer ocorrência por `[REDACTED]` antes de gravar ou imprimir:
 - `stdout` e `stderr` do Maestro / erros de orquestração
 - `device.log` (`adb logcat` / `simctl log`)
 - `e2e-report.md` e `$GITHUB_STEP_SUMMARY`

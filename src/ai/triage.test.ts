@@ -181,6 +181,10 @@ test("triageFailure on a folder of flows sends every flow and the failed flow's 
       }
     });
 
+    mkdirSync(join(flowsDir, "k8s"));
+    writeFileSync(join(flowsDir, "k8s", "secret.yaml"), "kind: Secret\npassword: hunter2\n");
+    mkdirSync(join(flowsDir, "folder.yaml"));
+
     let prompt = "";
     const result = await triageFailure(
       { flowPath: flowsDir, debugDir },
@@ -203,12 +207,35 @@ test("triageFailure on a folder of flows sends every flow and the failed flow's 
     );
 
     for (const name of names) assert.ok(prompt.includes(`- tapOn: ${name}`));
+    assert.ok(!prompt.includes("hunter2"));
     assert.deepEqual(
       result.artifactsCollected.textFiles.slice(0, 4).sort(),
       ["commands.json", "maestro.log", "manifest.json", "screen-hierarchy/step-004.json"].map(
         (file) => join(debugDir, "b_fail", file),
       ),
     );
+  });
+});
+
+test("collectDebugArtifacts keeps the device log and the start of crash reports when many flows fail", async () => {
+  await withTempDir((dir) => {
+    const deviceLog = join(dir, "device.log");
+    writeFileSync(deviceLog, "app log");
+    for (const flow of ["a", "b", "c"]) {
+      mkdirSync(join(dir, flow, "screen-hierarchy"), { recursive: true });
+      writeFileSync(join(dir, flow, "screen-hierarchy", "step-001.json"), "{}");
+      for (const name of ["commands.json", "manifest.json", "maestro.log", "crash-report.txt"]) {
+        writeFileSync(join(dir, flow, name), `EXC_CRASH\n${"frame\n".repeat(5_000)}`);
+      }
+    }
+    // Newer than everything else, as `run` captures it after Maestro.
+    const later = new Date(Date.now() + 1_000);
+    utimesSync(deviceLog, later, later);
+
+    const { textFiles } = collectDebugArtifacts(dir);
+    assert.equal(textFiles[0].path, deviceLog);
+    const crash = textFiles.find((f) => f.path.endsWith("crash-report.txt"));
+    assert.match(crash?.content ?? "", /^EXC_CRASH/);
   });
 });
 

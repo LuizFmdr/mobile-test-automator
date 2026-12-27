@@ -339,6 +339,13 @@ export async function run(
       "ANTHROPIC_API_KEY",
       "OPENAI_API_KEY",
     ]),
+    // Set by scripts/load-e2e-env.sh. Maestro copies MAESTRO_* variables into its debug files.
+    // Values under 4 characters are flags, and redacting "1" everywhere would corrupt the reports.
+    ...collectConfiguredSecrets(
+      {},
+      envSource,
+      envSource.MTA_SECRET_ENV_NAMES?.split(" "),
+    ).filter((value) => value.length >= 4),
   );
 
   let config: Config = {};

@@ -24,3 +24,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+
+      # Consumers resolve dependencies without our lockfile, so check the package as they get it.
+      - name: Install the packed CLI like a consumer
+        run: |
+          tarball="$PWD/$(npm pack --silent | tail -1)"
+          cd "$(mktemp -d)"
+          npm init --yes >/dev/null
+          npm install "$tarball"
+          npx --no-install mobile-test-automator --help
+          npm audit

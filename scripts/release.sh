@@ -10,6 +10,8 @@ if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 major="${version%%.*}"
+# Consumers already use @v1, so 0.x releases move it too.
+[[ "$major" == v0 ]] && major=v1
 
 git fetch --quiet --tags --force origin main
 if git rev-parse --quiet --verify "refs/tags/$version" >/dev/null; then

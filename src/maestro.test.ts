@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { buildMaestroArgs, runMaestroFlow } from "./maestro.js";
 
 function withFakeBinary(
@@ -78,4 +79,25 @@ test("rejects when binary does not exist", async () => {
   await assert.rejects(() =>
     runMaestroFlow("flow.yaml", undefined, "/nonexistent/maestro-binary"),
   );
+});
+
+test("abort rejects only after Maestro has exited", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "maestro-abort-"));
+  const started = join(dir, "started");
+  const lastWrite = join(dir, "last-write");
+  try {
+    await withFakeBinary(
+      `#!/bin/sh\ntrap 'sleep 0.5; touch "${lastWrite}"; exit 0' TERM\ntouch "${started}"\nwhile :; do sleep 0.05; done\n`,
+      async (bin) => {
+        const interrupt = new AbortController();
+        const run = runMaestroFlow("flow.yaml", { signal: interrupt.signal }, bin);
+        while (!existsSync(started)) await sleep(20);
+        interrupt.abort(new Error("Interrupted by test"));
+        await assert.rejects(run, /Interrupted by test/);
+        assert.equal(existsSync(lastWrite), true);
+      },
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

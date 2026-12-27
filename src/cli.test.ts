@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
   existsSync,
@@ -299,6 +299,41 @@ test("run() redacts the session token from JUnit, debug files and truncated outp
     for (const file of [junitOutput, join(debugOutput, ".maestro", "maestro.log"), reportJsonPath]) {
       assert.doesNotMatch(readFileSync(file, "utf-8"), /SESSION|1234567890/, file);
     }
+  });
+});
+
+test("load-e2e-env.sh values are redacted from Maestro's debug files, except short flags", async () => {
+  await withTempDir(async (dir) => {
+    const script = fileURLToPath(new URL("../scripts/load-e2e-env.sh", import.meta.url));
+    const { stdout } = spawnSync(
+      "bash",
+      ["-c", `source "${script}" >/dev/null; "${process.execPath}" -p 'JSON.stringify(process.env)'`],
+      {
+        encoding: "utf-8",
+        env: { ...process.env, E2E_ENV: "MAESTRO_PASSWORD=hunter2-secret\nMAESTRO_RETRY=1\n" },
+      },
+    );
+    const debugOutput = join(dir, "debug");
+    const commands = join(debugOutput, "commands.json");
+    await run(
+      "flow.yaml",
+      { skipHoverfly: true, skipPreflight: true, debugOutput, quiet: true },
+      {
+        env: JSON.parse(stdout) as NodeJS.ProcessEnv,
+        runMaestroFn: async () => {
+          mkdirSync(debugOutput);
+          writeFileSync(commands, '{"MAESTRO_PASSWORD":"hunter2-secret","MAESTRO_RETRY":"1"}');
+          // Linux timestamps files with a clock that lags Date.now() by a few milliseconds.
+          const lagging = new Date(Date.now() - 100);
+          utimesSync(commands, lagging, lagging);
+          return { passed: true, exitCode: 0, stdout: "", stderr: "" };
+        },
+      },
+    );
+    assert.equal(
+      readFileSync(commands, "utf-8"),
+      '{"MAESTRO_PASSWORD":"[REDACTED]","MAESTRO_RETRY":"1"}',
+    );
   });
 });
 

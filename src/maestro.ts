@@ -1,5 +1,8 @@
 import { spawn } from "node:child_process";
 
+/** GitHub kills a cancelled job after about 10 s, and cleanup and redaction must run before that. */
+const KILL_AFTER_MS = 5_000;
+
 export type MaestroResult = {
   passed: boolean;
   exitCode: number;
@@ -20,7 +23,7 @@ export interface MaestroRunOptions {
   includeTags?: string[];
   /** Skip flows matching these Maestro tags (`--exclude-tags`). */
   excludeTags?: string[];
-  /** Aborting it terminates Maestro and rejects the run. */
+  /** Aborting it terminates Maestro and rejects the run once Maestro has exited. */
   signal?: AbortSignal;
 }
 
@@ -69,10 +72,26 @@ export async function runMaestroFlow(
 ): Promise<MaestroResult> {
   const args = buildMaestroArgs(flowPath, options);
 
+  const signal = options?.signal;
+  signal?.throwIfAborted();
+
   return new Promise((resolve, reject) => {
     const child = spawn(binary, args, {
       env: options?.env ? { ...process.env, ...options.env } : process.env,
-      signal: options?.signal,
+    });
+
+    // Not spawn's own `signal` option: it rejects while Maestro is still writing artifacts,
+    // so they would be redacted too early.
+    let killTimer: NodeJS.Timeout | undefined;
+    const onAbort = (): void => {
+      child.kill("SIGTERM");
+      killTimer = setTimeout(() => child.kill("SIGKILL"), KILL_AFTER_MS);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    child.on("exit", () => {
+      clearTimeout(killTimer);
+      signal?.removeEventListener("abort", onAbort);
+      if (signal?.aborted) reject(signal.reason);
     });
 
     let stdout = "";

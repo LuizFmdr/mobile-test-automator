@@ -376,12 +376,13 @@ export function collectDebugArtifacts(
   const failedFlowDirs = discovered
     .filter((f) => isHierarchyPath(f.path))
     .map((f) => dirname(dirname(f.path)) + sep);
-  const isFromFailedFlow = (f: DiscoveredFile): boolean =>
+  const isFailureEvidence = (f: DiscoveredFile): boolean =>
+    f.path === join(debugDir, "device.log") ||
     failedFlowDirs.some((dir) => f.path.startsWith(dir));
   const candidateTextFiles = discovered
     .filter((f) => TEXT_EXTENSIONS.has(f.ext))
     .sort((a, b) => {
-      const failedDiff = Number(isFromFailedFlow(b)) - Number(isFromFailedFlow(a));
+      const failedDiff = Number(isFailureEvidence(b)) - Number(isFailureEvidence(a));
       if (failedDiff !== 0) return failedDiff;
       const mtimeDiff = b.mtimeMs - a.mtimeMs;
       if (mtimeDiff !== 0) return mtimeDiff;
@@ -397,7 +398,8 @@ export function collectDebugArtifacts(
         "debug artifact",
         redact,
         // Logs and command lists are chronological, so the failure is at the end.
-        isHierarchyPath(f.path) ? "start" : "end",
+        // Crash reports state the exception first.
+        isHierarchyPath(f.path) || /^crash-report/i.test(basename(f.path)) ? "start" : "end",
       );
       textFiles.push({
         path: f.path,
@@ -518,7 +520,11 @@ function readFlowSource(flowPath: string, redact: (text: string) => string): str
     readdirSync(flowPath, { recursive: true, encoding: "utf-8" })
       .filter((name) => /\.ya?ml$/i.test(name))
       .sort(compareStrings)
-      .map((name) => `# ${name}\n${readRequiredTextFile(join(flowPath, name), "Maestro flow")}`)
+      .filter((name) => statSync(join(flowPath, name), { throwIfNoEntry: false })?.isFile())
+      .map((name) => ({ name, text: readRequiredTextFile(join(flowPath, name), "Maestro flow") }))
+      // Other YAML in the folder, such as deploy files, must not reach the AI provider.
+      .filter(({ text }) => /^(appId|url):/m.test(text))
+      .map(({ name, text }) => `# ${name}\n${text}`)
       .join("\n"),
   ).slice(0, MAX_FLOW_FOLDER_CHARS);
 }

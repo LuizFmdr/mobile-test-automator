@@ -325,6 +325,8 @@ export async function run(
       : (configPathOrOptions ?? {});
 
   const startedAt = Date.now();
+  // File timestamps can lag Date.now(), and a skipped file would keep its secrets.
+  const artifactsSince = startedAt - 1_000;
   const warnings: string[] = [];
   const secretsToRedact: string[] = [];
   const hasExplicitEnv =
@@ -339,6 +341,13 @@ export async function run(
       "ANTHROPIC_API_KEY",
       "OPENAI_API_KEY",
     ]),
+    // Set by scripts/load-e2e-env.sh. Maestro copies MAESTRO_* variables into its debug files.
+    // Values under 4 characters are flags, and redacting "1" everywhere would corrupt the reports.
+    ...collectConfiguredSecrets(
+      {},
+      envSource,
+      envSource.MTA_SECRET_ENV_NAMES?.split(" "),
+    ).filter((value) => value.length >= 4),
   );
 
   let config: Config = {};
@@ -554,7 +563,7 @@ export async function run(
     redactArtifactFiles(
       [existingJunitPath, existingDebugDir].filter((p) => p !== undefined),
       dedupedSecrets,
-      startedAt,
+      artifactsSince,
     );
   } catch (err) {
     warnings.push(
@@ -577,7 +586,7 @@ export async function run(
   let textLogs: string[] = [];
   if (existingDebugDir) {
     try {
-      const collected = collectDebugArtifacts(existingDebugDir, undefined, startedAt);
+      const collected = collectDebugArtifacts(existingDebugDir, undefined, artifactsSince);
       screenshots = collected.images;
       textLogs = collected.textFiles.map((f) => f.path);
     } catch (err) {
@@ -606,7 +615,7 @@ export async function run(
         {
           flowPath,
           ...(existingDebugDir !== undefined
-            ? { debugDir: existingDebugDir, debugSinceMs: startedAt }
+            ? { debugDir: existingDebugDir, debugSinceMs: artifactsSince }
             : {}),
           ...(existingJunitPath !== undefined ? { junitPath: existingJunitPath } : {}),
           ...(dedupedSecrets.length > 0 ? { secretsToRedact: dedupedSecrets } : {}),

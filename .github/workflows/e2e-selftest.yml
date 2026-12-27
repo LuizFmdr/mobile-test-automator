@@ -8,9 +8,11 @@ on:
       - .github/workflows/e2e-selftest.yml
       - .github/e2e/**
       - scripts/**
+      - src/cli.ts
       - src/device.ts
       - src/hoverfly.ts
       - src/maestro.ts
+      - src/preflight.ts
 
 jobs:
   probe-apk:

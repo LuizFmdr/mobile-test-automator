@@ -32,6 +32,8 @@ Pendências conhecidas do desenvolvimento do orquestrador. Atualize/remova itens
 
 - ~~Endurecimento de segurança (2026-12-24)~~ — auditoria para consumidores: Hoverfly mínimo `v1.12.17` (CVE-2025-54123), Maestro/Hoverfly com versão e SHA-256 fixos, actions fixadas por SHA, `permissions: contents: read`, secret `e2e-env` no lugar de `secrets: inherit` (que nunca chegava às steps), cache do AVD removido (podia guardar sessão logada), CA própria em vez da padrão do Hoverfly, redação de JUnit e debug, restauração do proxy anterior do macOS, `ai.baseUrl` proibido na config, licença MIT.
 
+- ~~Camada de IA com modelos atuais (2026-12-24)~~ — o padrão `claude-sonnet-4-20250514` foi aposentado em 2026-06-15 e o `gpt-4o` sai em 2027-01-14: os padrões passam a ser `claude-sonnet-5-6` e `gpt-6-luna`. `temperature` removido (os modelos Claude atuais respondem 400), resposta truncada ou recusada vira erro em vez de flow/relatório parcial. **Não testado com chave real.**
+
 ## Pendências abertas
 0. **Publicar nova tag de release com `dist/` commitado.** `v0.1.0`/`v1` apontam para um commit sem `dist/action-entry.cjs` e com o workflow antigo: nem a Action nem o workflow funcionam a partir delas. Bloqueia o item 4.
 1. **Validar o workflow reutilizável com um app real.** O self-test usa apenas os apps de Ajustes do sistema, sem mock. A interceptação HTTPS no Android já foi validada localmente (API 34 `google_apis`, app próprio sem `network_security_config`, mock + passthrough): `device trust-cert` monta a CA sobre o APEX do Conscrypt, que o Android 14+ usa no lugar de `/system`.

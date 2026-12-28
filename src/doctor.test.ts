@@ -434,6 +434,23 @@ test("several Android devices are a warning, because Maestro takes the first one
   assert.match(check.hint ?? "", /--device/);
 });
 
+test("several booted iOS simulators are a warning, because Maestro takes the first one", async () => {
+  const healthy = makeHealthyExec();
+  const report = await runDoctor({
+    platform: "ios",
+    exec: async (binary, args) =>
+      binary === "xcrun"
+        ? { exitCode: 0, stdout: "    iPhone 16 (AAAA-1111) (Booted)\n    iPad Air (BBBB-2222) (Booted)\n", stderr: "" }
+        : healthy(binary, args),
+    env: {},
+  });
+
+  const check = findCheck(report.checks, "ios-device");
+  assert.equal(check.status, "warn");
+  assert.match(check.detail, /iPhone 16 \(AAAA-1111\), iPad Air \(BBBB-2222\)/);
+  assert.match(check.hint ?? "", /--device/);
+});
+
 test("reserved deeplink placeholders ${token} and ${rawToken} are not flagged as missing env vars", async () => {
   const dir = makeTempDir();
   const configPath = join(dir, "config.json");

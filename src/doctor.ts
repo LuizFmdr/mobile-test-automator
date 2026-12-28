@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { loadConfig, type Config } from "./config.js";
 import { defaultExec, type CommandExecutor, type Platform } from "./device.js";
 import { HOVERFLY_UPGRADE_HINT, isVulnerableHoverflyVersion } from "./hoverfly.js";
+import { MAESTRO_UPGRADE_HINT, isOutdatedMaestroVersion } from "./maestro.js";
 
 const DEFAULT_CONFIG_PATH = "mobile-test-automator.config.json";
 const ENV_PLACEHOLDER = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
@@ -146,6 +147,15 @@ function checkNodeVersion(rawVersion: string): DoctorCheck {
 
 async function checkMaestro(exec: CommandExecutor): Promise<DoctorCheck> {
   const res = await safeExec(exec, "maestro", ["--version"]);
+  if (res.ok && isOutdatedMaestroVersion(firstLine(res.stdout, res.stderr))) {
+    return {
+      id: "maestro",
+      name: "Maestro",
+      status: "warn",
+      detail: firstLine(res.stdout, res.stderr),
+      hint: MAESTRO_UPGRADE_HINT,
+    };
+  }
   if (res.ok) {
     return {
       id: "maestro",
@@ -493,12 +503,20 @@ async function checkIos(
     .filter((line) => line.includes("(Booted)"))
     .map((line) => line.trim().replace(/\s*\(Booted\)\s*$/, ""));
 
-  if (booted.length >= 1) {
+  if (booted.length > 1) {
+    checks.push({
+      id: "ios-device",
+      name: "iOS simulator",
+      status: "warn",
+      detail: `${booted.length} booted iOS simulators: ${booted.join(", ")}`,
+      hint: "Pass --device <UDID> to run. Without it Maestro takes the first one, and clearState deletes the app's data there",
+    });
+  } else if (booted.length === 1) {
     checks.push({
       id: "ios-device",
       name: "iOS simulator",
       status: "pass",
-      detail: `${booted.length} booted iOS simulator(s): ${booted.join(", ")}`,
+      detail: `1 booted iOS simulator: ${booted[0]}`,
     });
   } else {
     checks.push({

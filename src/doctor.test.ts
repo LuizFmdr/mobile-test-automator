@@ -24,7 +24,7 @@ function enoentError(binary: string): NodeJS.ErrnoException {
 function makeHealthyExec(): CommandExecutor {
   return async (binary, args) => {
     if (binary === "maestro" && args[0] === "--version") {
-      return { exitCode: 0, stdout: "1.39.1\n", stderr: "" };
+      return { exitCode: 0, stdout: "2.13.0\n", stderr: "" };
     }
     if (binary === "hoverfly" && args[0] === "-version") {
       return { exitCode: 0, stdout: "v1.12.18\n", stderr: "" };
@@ -271,6 +271,21 @@ test("reports missing Maestro, Hoverfly, preflight env vars, simulation file, an
   }
 });
 
+test("a Maestro that does not pick the device by --platform is a warning", async () => {
+  const healthy = makeHealthyExec();
+  const report = await runDoctor({
+    platform: "android",
+    exec: async (binary, args) =>
+      binary === "maestro" ? { exitCode: 0, stdout: "2.0.3\n", stderr: "" } : healthy(binary, args),
+    env: {},
+  });
+
+  const check = findCheck(report.checks, "maestro");
+  assert.equal(check.status, "warn");
+  assert.equal(check.detail, "2.0.3");
+  assert.match(check.hint ?? "", /2\.0\.4/);
+});
+
 test("invalid JSON simulation file fails simulation check", async () => {
   const dir = makeTempDir();
   const simPath = join(dir, "broken.json");
@@ -310,7 +325,7 @@ test("platform scoping: ios ignores missing adb and fails on missing xcrun; andr
 
     const noPlatformToolsExec: CommandExecutor = async (binary, args) => {
       if (binary === "maestro") {
-        return { exitCode: 0, stdout: "1.39.0\n", stderr: "" };
+        return { exitCode: 0, stdout: "2.13.0\n", stderr: "" };
       }
       if (binary === "adb" || binary === "xcrun") {
         throw enoentError(binary);
@@ -374,7 +389,7 @@ test("skipHoverfly passes when hoverfly binary is absent, and checkAi turns miss
 
     const exec: CommandExecutor = async (binary, args) => {
       if (binary === "maestro") {
-        return { exitCode: 0, stdout: "1.39.0\n", stderr: "" };
+        return { exitCode: 0, stdout: "2.13.0\n", stderr: "" };
       }
       if (binary === "hoverfly") {
         throw enoentError("hoverfly");
@@ -431,6 +446,23 @@ test("several Android devices are a warning, because Maestro takes the first one
   const check = findCheck(report.checks, "android-device");
   assert.equal(check.status, "warn");
   assert.match(check.detail, /R5CX123, emulator-5554/);
+  assert.match(check.hint ?? "", /--device/);
+});
+
+test("several booted iOS simulators are a warning, because Maestro takes the first one", async () => {
+  const healthy = makeHealthyExec();
+  const report = await runDoctor({
+    platform: "ios",
+    exec: async (binary, args) =>
+      binary === "xcrun"
+        ? { exitCode: 0, stdout: "    iPhone 16 (AAAA-1111) (Booted)\n    iPad Air (BBBB-2222) (Booted)\n", stderr: "" }
+        : healthy(binary, args),
+    env: {},
+  });
+
+  const check = findCheck(report.checks, "ios-device");
+  assert.equal(check.status, "warn");
+  assert.match(check.detail, /iPhone 16 \(AAAA-1111\), iPad Air \(BBBB-2222\)/);
   assert.match(check.hint ?? "", /--device/);
 });
 
